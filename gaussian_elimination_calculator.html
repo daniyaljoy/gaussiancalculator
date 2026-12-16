@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaussian Elimination Calculator</title>
+<style>
+:root{--bg:#0b1020;--panel:#131c31;--panel2:#192540;--text:#edf3ff;--muted:#9aabc8;--accent:#70a5ff;--line:#2a3958;--good:#61d6a6;--bad:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#17294c 0,transparent 34%),var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{padding:38px 20px 24px;text-align:center}header .tag{color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;margin:10px 0}header p{color:var(--muted);margin:0}
+main{max-width:1050px;margin:auto;padding:0 18px 60px}.layout{display:grid;grid-template-columns: minmax(0,1fr) minmax(280px,.8fr);gap:18px}.card{background:linear-gradient(145deg,var(--panel),#10182a);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 14px 35px #0002}.card h2{font-size:1.05rem;margin:0 0 14px}.muted{color:var(--muted);font-size:.9rem}
+.controls{display:flex;gap:12px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:110px}.field label{font-size:.82rem;color:var(--muted)}select,input{background:#0c1528;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px;font:inherit;min-width:0}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:10px 15px;font-weight:650;cursor:pointer;transition:.15s}button:hover{border-color:var(--accent);transform:translateY(-1px)}button.primary{background:var(--accent);color:#071329;border-color:var(--accent)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.matrix-wrap{overflow-x:auto;padding:4px 0}.matrix{display:grid;gap:8px;align-items:center;width:max-content;max-width:100%}.matrix input{width:70px;text-align:center;padding:9px 5px}.matrix input.rhs{border-left:3px solid var(--accent);margin-left:5px}.matrix .bar{width:1px;height:36px;background:var(--accent);margin:0 2px}
+#message{margin-top:12px;color:var(--bad);font-size:.9rem;min-height:1.3em}.result{font-size:1.08rem;font-weight:700;padding:8px 0;border-bottom:1px solid var(--line)}.result:last-child{border:0}.status{display:inline-block;padding:5px 10px;border-radius:99px;background:#203c36;color:var(--good);font-size:.8rem;font-weight:700}.status.bad{background:#40252d;color:var(--bad)}
+.matrix-display{display:flex;overflow-x:auto;gap:0;align-items:center;padding:8px 0}.matrix-display table{border-collapse:collapse;font-variant-numeric:tabular-nums}.matrix-display td{padding:6px 13px;text-align:center;border-bottom:1px solid #ffffff12;white-space:nowrap}.matrix-display td.rhs{border-left:2px solid var(--accent)}.step{border-left:3px solid var(--accent);padding:12px 14px;background:#101a2d;border-radius:0 10px 10px 0;margin:12px 0}.step strong{display:block;margin-bottom:5px}.step .muted{margin-bottom:8px}.empty{color:var(--muted);font-size:.92rem}footer{text-align:center;color:var(--muted);font-size:.8rem;padding:10px 20px 30px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.card{padding:16px}.matrix input{width:58px}}
+</style>
+</head>
+<body>
+<header><div class="tag">Linear algebra tool</div><h1>Gaussian Elimination Calculator</h1><p>Solve systems of linear equations with clear, step-by-step row operations.</p></header>
+<main>
+<div class="layout">
+<section>
+<div class="card">
+<h2>1. Set matrix size</h2>
+<div class="controls">
+<div class="field"><label for="rows">Number of equations</label><select id="rows"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div>
+<div class="field"><label for="cols">Number of variables</label><select id="cols"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div>
+</div>
+<div class="actions"><button id="example">Load example</button><button id="clear">Clear values</button></div>
+</div>
+<div class="card">
+<h2>2. Enter the augmented matrix</h2>
+<p class="muted">Enter each equation's coefficients, followed by its constant. The final column is the right-hand side.</p>
+<div class="matrix-wrap"><div id="matrix" class="matrix"></div></div>
+<div class="actions"><button class="primary" id="calculate">Calculate solution →</button></div>
+<div id="message" role="alert"></div>
+</div>
+</section>
+<aside>
+<div class="card"><h2>How it works</h2><p class="muted">The calculator uses Gauss–Jordan elimination with partial pivoting.</p>
+<ol class="muted"><li>Choose the number of equations and variables.</li><li>Fill in the augmented matrix.</li><li>Press Calculate solution.</li><li>Review the final matrix and every row operation.</li></ol>
+<p class="muted">A system can have one solution, infinitely many solutions, or no solution.</p></div>
+<div class="card"><h2>Example system</h2><p class="muted">2x + y − z = 8<br>−3x − y + 2z = −11<br>−2x + y + 2z = −3</p><p class="muted">Expected solution: x = 2, y = 3, z = −1.</p></div>
+</aside>
+</div>
+<div id="output" aria-live="polite"><div class="card empty">Your answer and working steps will appear here.</div></div>
+</main>
+<footer>Gaussian Elimination Calculator · Runs locally in your browser · No data is uploaded</footer>
+<script>
+const $=id=>document.getElementById(id);
+function build(data=null){
+ const m=+$('rows').value,n=+$('cols').value,el=$('matrix');el.innerHTML='';el.style.gridTemplateColumns=`repeat(${n},70px) 12px 70px`;
+ for(let i=0;i<m;i++){
+  for(let j=0;j<=n;j++){
+   if(j===n){const bar=document.createElement('span');bar.className='bar';bar.style.gridColumn=n+1;bar.style.gridRow=i+1;el.append(bar)}
+   const input=document.createElement('input');input.type='number';input.step='any';input.value=data?.[i]?.[j]??0;input.dataset.r=i;input.dataset.c=j;input.setAttribute('aria-label',`Row ${i+1}, ${j===n?'constant':'coefficient '+(j+1)}`);if(j===n)input.classList.add('rhs');input.style.gridColumn=j<n?j+1:n+2;input.style.gridRow=i+1;el.append(input);
+  }
+ }
+ $('message').textContent='';$('output').innerHTML='<div class="card empty">Enter your matrix and calculate to see the solution.</div>';
+}
+function readMatrix(){const m=+$('rows').value,n=+$('cols').value,A=Array.from({length:m},()=>Array(n+1));document.querySelectorAll('#matrix input').forEach(x=>{if(x.value.trim()===''||!Number.isFinite(Number(x.value)))throw Error('Please enter a valid number in every cell.');A[+x.dataset.r][+x.dataset.c]=Number(x.value)});return A}
+const clean=x=>Math.abs(x)<1e-10?0:Number(x.toPrecision(8));
+const fmt=x=>String(clean(x));
+function showMatrix(A,n){let t=document.createElement('div');t.className='matrix-display';let table=document.createElement('table');A.forEach(row=>{let tr=document.createElement('tr');row.forEach((v,j)=>{let td=document.createElement('td');td.textContent=fmt(v);if(j===n)td.className='rhs';tr.append(td)});table.append(tr)});t.append(table);return t}
+function calculate(){
+ $('message').textContent='';
+ try{
+  const A=readMatrix(),m=A.length,n=A[0].length-1,steps=[],pivots=[];let r=0;
+  steps.push({title:'Initial augmented matrix',desc:'Start with the coefficients and constants.',A:A.map(x=>x.slice())});
+  for(let c=0;c<n&&r<m;c++){
+   let p=r;for(let i=r+1;i<m;i++)if(Math.abs(A[i][c])>Math.abs(A[p][c]))p=i;
+   if(Math.abs(A[p][c])<1e-10)continue;
+   if(p!==r){[A[p],A[r]]=[A[r],A[p]];steps.push({title:`R${r+1} ↔ R${p+1}`,desc:'Swap rows to position a non-zero pivot.',A:A.map(x=>x.slice())})}
+   let pivot=A[r][c];if(Math.abs(pivot-1)>1e-10){for(let j=0;j<=n;j++)A[r][j]/=pivot;steps.push({title:`R${r+1} → R${r+1} / ${fmt(pivot)}`,desc:'Normalize the pivot to 1.',A:A.map(x=>x.slice())})}
+   for(let i=0;i<m;i++){if(i===r)continue;let f=A[i][c];if(Math.abs(f)<1e-10)continue;for(let j=0;j<=n;j++)A[i][j]-=f*A[r][j];steps.push({title:`R${i+1} → R${i+1} − (${fmt(f)})R${r+1}`,desc:'Eliminate this variable from the other rows.',A:A.map(x=>x.slice())})}
+   pivots.push(c);r++;
+  }
+  for(let i=0;i<m;i++)for(let j=0;j<=n;j++)A[i][j]=clean(A[i][j]);
+  const inconsistent=A.some(row=>row.slice(0,n).every(v=>Math.abs(v)<1e-10)&&Math.abs(row[n])>=1e-10);
+  steps.push({title:'Final reduced row-echelon form',desc:'All pivot columns are reduced.',A:A.map(x=>x.slice())});
+  render({A,n,m,steps,pivots,inconsistent});
+ }catch(e){$('message').textContent=e.message}
+}
+function render(o){
+ const rank=o.pivots.length,unique=!o.inconsistent&&rank===o.n,free=Array.from({length:o.n},(_,i)=>i).filter(c=>!o.pivots.includes(c));
+ let out=document.createElement('div');let card=document.createElement('div');card.className='card';
+ let badge=document.createElement('span');badge.className='status'+(o.inconsistent?' bad':'');badge.textContent=o.inconsistent?'No solution':unique?'Unique solution':'Infinitely many solutions';card.append(badge);
+ let h=document.createElement('h2');h.textContent='3. Result';h.style.marginTop='12px';card.append(h);
+ let p=document.createElement('p');p.className='muted';p.textContent=o.inconsistent?'The system is inconsistent: at least one row states 0 = a non-zero number.':unique?'There is exactly one solution.':'There are free variables, so infinitely many solutions exist.';card.append(p);out.append(card);
+ card=document.createElement('div');card.className='card';h=document.createElement('h2');h.textContent='Final augmented matrix';card.append(h);card.append(showMatrix(o.A,o.n));out.append(card);
+ if(!o.inconsistent){
+  card=document.createElement('div');card.className='card';h=document.createElement('h2');h.textContent='Solution';card.append(h);
+  for(let c=0;c<o.n;c++){let row=o.pivots.indexOf(c),line=document.createElement('div');line.className='result';if(row<0){line.textContent=`x${c+1} = t${c+1} (free variable)`}else{let terms=[];for(let f of free){let v=-o.A[row][f];if(Math.abs(v)>1e-10)terms.push(`${v<0?' − ':' + '}${Math.abs(v)===1?'':fmt(Math.abs(v))+' '}t${f+1}`)}line.textContent=`x${c+1} = ${fmt(o.A[row][o.n])}${terms.join('')}`}card.append(line)}
+  out.append(card);
+ }
+ card=document.createElement('div');card.className='card';h=document.createElement('h2');h.textContent='4. Step-by-step row operations';card.append(h);
+ o.steps.forEach((s,i)=>{let box=document.createElement('div');box.className='step';let strong=document.createElement('strong');strong.textContent=`Step ${i}: ${s.title}`;let desc=document.createElement('div');desc.className='muted';desc.textContent=s.desc;box.append(strong,desc,showMatrix(s.A,o.n));card.append(box)});out.append(card);$('output').replaceChildren(out);
+}
+$('rows').addEventListener('change',()=>build());$('cols').addEventListener('change',()=>build());$('calculate').addEventListener('click',calculate);$('clear').addEventListener('click',()=>build());$('example').addEventListener('click',()=>{$('rows').value='3';$('cols').value='3';build([[2,1,-1,8],[-3,-1,2,-11],[-2,1,2,-3]])});build();
+</script>
+</body></html>
